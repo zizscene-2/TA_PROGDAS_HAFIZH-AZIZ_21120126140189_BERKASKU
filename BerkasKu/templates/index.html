@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BerkasKu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: {
+                        emeraldVault: '#13312E',
+                        emeraldSoft: '#1D4642',
+                        sageAccent: '#9BB99D',
+                        sandBg: '#F8F9F8'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-card { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        .glass-card:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="bg-sandBg dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex transition-colors duration-200">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between fixed h-full z-20">
+        <div class="p-6">
+            <!-- Brand -->
+            <a href="/" class="flex items-center gap-3 mb-7">
+                <div class="w-10 h-10 rounded-xl bg-emeraldVault text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="library" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg tracking-tight leading-none">BerkasKu</h1>
+                    <span class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Academic Vault</span>
+                </div>
+            </a>
+
+            <!-- Primary CTA -->
+            <button onclick="openUploadModal()" class="w-full py-3 px-4 bg-emeraldVault hover:bg-emeraldSoft text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer mb-7">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Simpan berkas</span>
+            </button>
+
+            <!-- Workspace Menu -->
+            <div class="mb-6">
+                <p class="text-[11px] font-bold tracking-wider text-slate-400 uppercase px-3 mb-2">Workspace</p>
+                <nav class="space-y-1 text-sm font-medium">
+                    <a href="/?nav=all" class="flex items-center justify-between px-3 py-2.5 rounded-xl transition {{ 'bg-emeraldVault/10 text-emeraldVault dark:bg-emerald-500/15 dark:text-emerald-300 font-semibold' if nav == 'all' and not subject_filter else 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                        <span class="flex items-center gap-3"><i data-lucide="home" class="w-4 h-4"></i> Ruang arsip</span>
+                        <span class="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">{{ stats.total }}</span>
+                    </a>
+                    <a href="/?nav=favorites" class="flex items-center justify-between px-3 py-2.5 rounded-xl transition {{ 'bg-emeraldVault/10 text-emeraldVault dark:bg-emerald-500/15 dark:text-emerald-300 font-semibold' if nav == 'favorites' else 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                        <span class="flex items-center gap-3"><i data-lucide="star" class="w-4 h-4"></i> Favorit</span>
+                    </a>
+                    <a href="/?nav=incomplete" class="flex items-center justify-between px-3 py-2.5 rounded-xl transition {{ 'bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold' if nav == 'incomplete' else 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                        <span class="flex items-center gap-3"><i data-lucide="clock" class="w-4 h-4"></i> Perlu dilengkapi</span>
+                        {% if stats.incomplete > 0 %}
+                        <span class="text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold">{{ stats.incomplete }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="/?nav=trash" class="flex items-center justify-between px-3 py-2.5 rounded-xl transition {{ 'bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold' if nav == 'trash' else 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                        <span class="flex items-center gap-3"><i data-lucide="trash-2" class="w-4 h-4"></i> Tempat sampah</span>
+                        {% if stats.trash > 0 %}
+                        <span class="text-xs text-slate-400">{{ stats.trash }}</span>
+                        {% endif %}
+                    </a>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Bottom Sidebar Controls -->
+        <div class="p-6 border-t border-slate-100 dark:border-slate-800">
+            <button onclick="toggleDarkMode()" class="w-full py-2.5 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-3 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer mb-4">
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                <span id="themeText">Mode gelap</span>
+            </button>
+            <div class="text-[11px] text-slate-400">
+                <p class="font-bold tracking-wider uppercase text-slate-500">Private Workspace</p>
+                <p>Arsip tersimpan di server lokal</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 ml-64 p-8 max-w-7xl">
+        <!-- Top Search & Breadcrumb Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div>
+                <div class="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-400 uppercase mb-1">
+                    <a href="/" class="hover:text-emeraldVault">MY WORKSPACE / 2026</a>
+                    {% if active_subject %}
+                    <span>/</span>
+                    <span class="text-emeraldVault dark:text-emerald-400">{{ active_subject.name }}</span>
+                    {% endif %}
+                    {% if category_filter %}
+                    <span>/</span>
+                    <span class="text-emeraldVault dark:text-emerald-400">{{ category_filter }}</span>
+                    {% endif %}
+                </div>
+                <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {% if active_subject %}
+                        {{ active_subject.name }}<span class="text-emerald-600">.</span>
+                    {% elif nav == 'favorites' %}
+                        Berkas Favorit<span class="text-amber-500">.</span>
+                    {% elif nav == 'incomplete' %}
+                        Perlu Dilengkapi<span class="text-amber-500">.</span>
+                    {% elif nav == 'trash' %}
+                        Tempat Sampah<span class="text-rose-500">.</span>
+                    {% else %}
+                        Ruang arsip<span class="text-emerald-600">.</span>
+                    {% endif %}
+                </h2>
+            </div>
+
+            <!-- Search Bar + Action -->
+            <div class="flex items-center gap-3">
+                <form action="/" method="GET" class="relative">
+                    <input type="hidden" name="nav" value="{{ nav }}">
+                    {% if subject_filter %}<input type="hidden" name="subject" value="{{ subject_filter }}">{% endif %}
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" name="q" value="{{ q }}" placeholder="Cari judul, matkul, ekstensi... (Ctrl+F)" id="searchInput"
+                           class="pl-10 pr-4 py-2.5 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emeraldVault/30">
+                </form>
+                <button onclick="openSubjectModal()" class="py-2.5 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold rounded-xl flex items-center gap-2 transition cursor-pointer">
+                    <i data-lucide="folder-plus" class="w-4 h-4 text-emeraldVault dark:text-emerald-400"></i>
+                    <span>+ Mata Kuliah</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- HERO BANNER & METRICS (Tampil saat di halaman utama) -->
+        {% if nav == 'all' and not subject_filter and not q and not category_filter %}
+        <div class="bg-emeraldVault rounded-3xl p-8 md:p-10 text-white relative overflow-hidden mb-7 shadow-sm flex items-center justify-between">
+            <div class="max-w-xl relative z-10">
+                <span class="text-[11px] font-bold tracking-widest uppercase text-sageAccent block mb-3">The Personal Academic Vault</span>
+                <h3 class="text-3xl md:text-4xl font-extrabold leading-tight mb-3">
+                    Belajar lebih terarah.<br>
+                    <span class="text-sageAccent">Arsip lebih tertata.</span>
+                </h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    Semua dokumen kuliah, catatan praktikum, revisi makalah, dan paket persiapan ujian dalam satu ruang terstruktur.
+                </p>
+            </div>
+            <!-- Dekorasi Geometris Khas BerkasKu -->
+            <div class="hidden md:flex items-center justify-center relative mr-6">
+                <div class="w-28 h-24 bg-sageAccent/80 -skew-x-12 rounded-md"></div>
+                <i data-lucide="sparkles" class="w-10 h-10 text-amber-200 absolute -top-5 -right-5"></i>
+            </div>
+        </div>
+
+        <!-- 3 Kartu Status -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-9">
+            <a href="/?nav=all" class="glass-card bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-xs">
+                <p class="text-[11px] font-bold tracking-wider uppercase text-slate-400 mb-2">Seluruh Arsip</p>
+                <p class="text-4xl font-extrabold text-slate-900 dark:text-white mb-1">{{ stats.total }}</p>
+                <p class="text-xs text-slate-500">dokumen aktif tersimpan</p>
+            </a>
+            <a href="/?nav=all" class="glass-card bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-xs">
+                <p class="text-[11px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 mb-2">Sudah Lengkap</p>
+                <p class="text-4xl font-extrabold text-slate-900 dark:text-white mb-1">{{ stats.complete }}</p>
+                <p class="text-xs text-slate-500">status selesai & siap ujian</p>
+            </a>
+            <a href="/?nav=incomplete" class="glass-card bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-xs">
+                <p class="text-[11px] font-bold tracking-wider uppercase text-amber-600 dark:text-amber-400 mb-2">Perlu Dilengkapi</p>
+                <p class="text-4xl font-extrabold text-slate-900 dark:text-white mb-1">{{ stats.incomplete }}</p>
+                <p class="text-xs text-slate-500">tugas / revisi perlu diperiksa</p>
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- ORGANIZE BY CLASS (FOLDER MATA KULIAH BERIKON) -->
+        {% if nav != 'trash' %}
+        <section class="mb-9">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest uppercase text-slate-400">Organize by Class</span>
+                    <h4 class="text-lg font-bold text-slate-900 dark:text-white">Folder Mata Kuliah</h4>
+                </div>
+                {% if subject_filter %}
+                <div class="flex items-center gap-2">
+                    <a href="/exam_bundle/{{ subject_filter }}" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-emeraldVault text-white hover:bg-emeraldSoft flex items-center gap-2 transition">
+                        <i data-lucide="package-check" class="w-4 h-4"></i>
+                        <span>Unduh Paket Ujian (.ZIP)</span>
+                    </a>
+                    <a href="/" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300/70">
+                        Semua Mata Kuliah
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {% for sub in subjects %}
+                <a href="/?subject={{ sub.id }}" 
+                   class="glass-card p-4 rounded-2xl border transition flex flex-col justify-between {{ 'ring-2 ring-emeraldVault border-emeraldVault bg-emerald-50/40 dark:bg-slate-800' if subject_filter == sub.id|string else 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800' }}">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background-color: {{ sub.bg }}; color: {{ sub.color }};">
+                            <i data-lucide="{{ sub.icon }}" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            {{ sub.code or 'MK' }}
+                        </span>
+                    </div>
+                    <div>
+                        <h5 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">{{ sub.name }}</h5>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ sub.doc_count }} berkas</p>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- QUICK ACCESS (AKSES CEPAT) -->
+        {% if quick_access and nav == 'all' and not subject_filter and not q %}
+        <section class="mb-9">
+            <span class="text-[10px] font-bold tracking-widest uppercase text-slate-400">Continue Your Work</span>
+            <h4 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Akses cepat</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {% for qa in quick_access %}
+                <div onclick='openPreviewModal({{ qa.filename|tojson }}, {{ qa.title|tojson }}, {{ qa.file_ext|tojson }})' 
+                     class="glass-card cursor-pointer bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: {{ qa.subject_color }}15; color: {{ qa.subject_color }};">
+                        <i data-lucide="{{ qa.subject_icon or 'file-text' }}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-sm truncate text-slate-900 dark:text-white">{{ qa.title }}</p>
+                        <p class="text-xs text-slate-400 truncate">{{ qa.subject_name }} • {{ qa.file_ext|upper }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- FILTER CHIPS & VIEW TOGGLE -->
+        <section>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <!-- Search Chips Kategori -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="/?nav={{ nav }}&subject={{ subject_filter }}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-emeraldVault text-white' if not category_filter else 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300' }}">
+                        Semua Jenis
+                    </a>
+                    {% for cat in ['Materi', 'Tugas', 'Laporan Praktikum', 'Silabus'] %}
+                    <a href="/?nav={{ nav }}&subject={{ subject_filter }}&category={{ cat }}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-emeraldVault text-white' if category_filter == cat else 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emeraldVault' }}">
+                        {{ cat }}
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <!-- Grid vs List View Toggle -->
+                <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-1">
+                    <button onclick="setViewMode('grid')" id="btnGrid" class="p-1.5 rounded-lg bg-emeraldVault text-white transition cursor-pointer" title="Tampilan Grid">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="setViewMode('list')" id="btnList" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer" title="Tampilan Daftar">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- DAFTAR BERKAS -->
+            {% if documents|length == 0 %}
+            <div onclick="openUploadModal()" class="cursor-pointer border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-14 text-center bg-white/50 dark:bg-slate-900/40 hover:border-emeraldVault transition">
+                <div class="w-14 h-14 rounded-2xl bg-emeraldVault/10 text-emeraldVault dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+                </div>
+                <h5 class="font-bold text-lg text-slate-900 dark:text-white mb-1">Belum ada berkas di tampilan ini</h5>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mb-4">Klik di sini atau tekan tombol <strong>+ Simpan berkas</strong> untuk mengunggah materi kuliah, tugas, atau laporan praktikum Anda.</p>
+                <span class="inline-flex items-center gap-2 text-xs font-bold text-emeraldVault dark:text-emerald-400 uppercase tracking-wider">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Unggah Dokumen Pertama
+                </span>
+            </div>
+            {% else %}
+            
+            <!-- GRID VIEW -->
+            <div id="gridView" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {% for doc in documents %}
+                <div class="glass-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col justify-between shadow-xs">
+                    <div>
+                        <!-- Header Kartu: Badge Matkul & Aksi -->
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold" style="background-color: {{ doc.subject_bg }}; color: {{ doc.subject_color }};">
+                                <i data-lucide="{{ doc.subject_icon or 'folder' }}" class="w-3.5 h-3.5"></i>
+                                {{ doc.subject_name }}
+                            </span>
+                            <div class="flex items-center gap-1">
+                                <a href="/toggle_favorite/{{ doc.id }}" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 {{ 'text-amber-500' if doc.is_favorite else 'text-slate-400' }}" title="Favorit">
+                                    <i data-lucide="star" class="w-4 h-4 {{ 'fill-amber-400' if doc.is_favorite else '' }}"></i>
+                                </a>
+                                <button onclick="openVersionModal({{ doc.id }})" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emeraldVault hover:text-white text-[11px] font-bold transition cursor-pointer" title="Riwayat Revisi">
+                                    {{ doc.version_label }} ({{ doc.version_count }})
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Judul & Kategori -->
+                        <h5 onclick='openPreviewModal({{ doc.filename|tojson }}, {{ doc.title|tojson }}, {{ doc.file_ext|tojson }})' class="font-bold text-base text-slate-900 dark:text-white hover:text-emeraldVault cursor-pointer line-clamp-1 mb-1">
+                            {{ doc.title }}
+                        </h5>
+                        <p class="text-xs text-slate-500 mb-4 flex items-center gap-2">
+                            <span class="font-semibold text-slate-700 dark:text-slate-300">{{ doc.category }}</span>
+                            <span>•</span>
+                            <span>{{ doc.semester }}</span>
+                            <span>•</span>
+                            <span class="uppercase font-mono">{{ doc.file_ext }} ({{ doc.file_size }})</span>
+                        </p>
+                    </div>
+
+                    <!-- Footer Kartu: Status Checklist & Menu -->
+                    <div class="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <a href="/toggle_status/{{ doc.id }}" class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full transition {{ 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' if doc.status == 'Lengkap' else 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300' }}" title="Klik untuk ubah status">
+                            <i data-lucide="{{ 'check-circle-2' if doc.status == 'Lengkap' else 'alert-circle' }}" class="w-3.5 h-3.5"></i>
+                            {{ doc.status }}
+                        </a>
+
+                        <div class="flex items-center gap-1">
+                            {% if nav == 'trash' %}
+                            <a href="/restore/{{ doc.id }}" class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg" title="Pulihkan">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </a>
+                            <a href="/delete_permanent/{{ doc.id }}" onclick="return confirm('Hapus permanen berkas ini?')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg" title="Hapus Permanen">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                            </a>
+                            {% else %}
+                            <button onclick='openPreviewModal({{ doc.filename|tojson }}, {{ doc.title|tojson }}, {{ doc.file_ext|tojson }})' class="p-1.5 text-slate-500 hover:text-emeraldVault hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer" title="Pratinjau Cepat">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                            <a href="/files/{{ doc.filename }}?download=1" class="p-1.5 text-slate-500 hover:text-emeraldVault hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg" title="Unduh">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                            </a>
+                            <a href="/trash/{{ doc.id }}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 rounded-lg" title="Pindahkan ke Sampah">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- LIST VIEW (Hidden by default) -->
+            <div id="listView" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-400 font-bold">
+                        <tr>
+                            <th class="py-3.5 px-5">Nama Berkas</th>
+                            <th class="py-3.5 px-4">Mata Kuliah</th>
+                            <th class="py-3.5 px-4">Jenis</th>
+                            <th class="py-3.5 px-4">Versi</th>
+                            <th class="py-3.5 px-4">Status</th>
+                            <th class="py-3.5 px-5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for doc in documents %}
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                            <td class="py-3.5 px-5 font-semibold text-slate-900 dark:text-white">
+                                <button onclick='openPreviewModal({{ doc.filename|tojson }}, {{ doc.title|tojson }}, {{ doc.file_ext|tojson }})' class="hover:text-emeraldVault text-left cursor-pointer">
+                                    {{ doc.title }}
+                                </button>
+                                <span class="block text-xs font-normal text-slate-400">{{ doc.file_ext|upper }} • {{ doc.file_size }} • {{ doc.updated_at }}</span>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold" style="color: {{ doc.subject_color }};">
+                                    <i data-lucide="{{ doc.subject_icon or 'folder' }}" class="w-3.5 h-3.5"></i>
+                                    {{ doc.subject_name }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-xs font-medium text-slate-600 dark:text-slate-300">{{ doc.category }}</td>
+                            <td class="py-3.5 px-4">
+                                <button onclick="openVersionModal({{ doc.id }})" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 cursor-pointer">
+                                    {{ doc.version_label }}
+                                </button>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <a href="/toggle_status/{{ doc.id }}" class="text-xs font-bold {{ 'text-emerald-600' if doc.status == 'Lengkap' else 'text-amber-600' }}">
+                                    {{ doc.status }}
+                                </a>
+                            </td>
+                            <td class="py-3.5 px-5 text-right space-x-2">
+                                <a href="/files/{{ doc.filename }}?download=1" class="inline-block text-slate-500 hover:text-emeraldVault"><i data-lucide="download" class="w-4 h-4"></i></a>
+                                <a href="/trash/{{ doc.id }}" class="inline-block text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <!-- MODAL 1: UNGGAH BERKAS BARU -->
+    <div id="uploadModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-7 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-xl font-extrabold">Simpan Berkas Akademik</h3>
+                <button onclick="closeModal('uploadModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form action="/upload" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <!-- Drag & Drop Area -->
+                <div class="border-2 border-dashed border-emeraldVault/40 rounded-2xl p-6 text-center bg-emeraldVault/5">
+                    <i data-lucide="file-up" class="w-8 h-8 text-emeraldVault dark:text-emerald-400 mx-auto mb-2"></i>
+                    <input type="file" name="file" required class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emeraldVault file:text-white hover:file:bg-emeraldSoft cursor-pointer">
+                    <p class="text-[11px] text-slate-400 mt-2">Mendukung PDF, DOCX, PPTX, XLSX, ZIP, Python/C++, & Gambar</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Judul Dokumen (Opsional - Otomatis dari nama file)</label>
+                    <input type="text" name="title" placeholder="Contoh: Laporan Praktikum Hukum Ohm" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mata Kuliah</label>
+                        <select name="subject_id" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+                            {% for sub in subjects %}
+                            <option value="{{ sub.id }}" {{ 'selected' if subject_filter == sub.id|string else '' }}>{{ sub.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Kelompok Berkas</label>
+                        <select name="category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+                            <option value="">Deteksi Otomatis</option>
+                            <option value="Materi">Materi Kuliah</option>
+                            <option value="Tugas">Tugas</option>
+                            <option value="Laporan Praktikum">Laporan Praktikum</option>
+                            <option value="Silabus">Silabus / RPS</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Semester</label>
+                        <select name="semester" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+                            {% for s in range(1, 9) %}
+                            <option value="Semester {{ s }}">Semester {{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Status Kelengkapan</label>
+                        <select name="status" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+                            <option value="Lengkap">Sudah Lengkap</option>
+                            <option value="Perlu Dilengkapi">Perlu Dilengkapi</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-emeraldVault hover:bg-emeraldSoft text-white font-bold rounded-xl transition cursor-pointer">
+                    Simpan ke Ruang Arsip
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TAMBAH MATA KULIAH BARU DENGAN IKON -->
+    <div id="subjectModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-xl font-extrabold">Tambah Mata Kuliah</h3>
+                <button onclick="closeModal('subjectModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form action="/add_subject" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nama Mata Kuliah</label>
+                    <input type="text" name="name" required placeholder="Misal: Struktur Data & Algoritma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Kode MK</label>
+                        <input type="text" name="code" placeholder="INF204" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Warna Folder</label>
+                        <input type="color" name="color" value="#13312E" class="w-full h-10 rounded-xl cursor-pointer">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Pilih Ikon Mata Kuliah</label>
+                    <select name="icon" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+                        <option value="atom">Atom (Fisika / Sains)</option>
+                        <option value="flask-conical">Tabung Reaksi (Kimia / Lab)</option>
+                        <option value="cpu">Mikrochip (Rangkaian Listrik / Hardware)</option>
+                        <option value="terminal">Terminal Kode (Pemrograman)</option>
+                        <option value="globe">Jaringan / Web (Teknologi Informasi)</option>
+                        <option value="sigma">Sigma (Matematika / Statistika)</option>
+                        <option value="database">Database (Basis Data)</option>
+                        <option value="book-open">Buku Umum</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full py-3 bg-emeraldVault text-white font-bold rounded-xl cursor-pointer">Buat Folder Mata Kuliah</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: VERSION STACKING (RIWAYAT REVISI & UNGGAH REVISI BARU) -->
+    <div id="versionModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-7 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Version Control</span>
+                    <h3 id="verDocTitle" class="text-lg font-extrabold">Riwayat Revisi Dokumen</h3>
+                </div>
+                <button onclick="closeModal('versionModal')" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div id="versionList" class="space-y-2.5 max-h-56 overflow-y-auto mb-5 pr-1"></div>
+
+            <!-- Form Unggah Revisi Baru -->
+            <form action="/upload" method="POST" enctype="multipart/form-data" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <input type="hidden" name="existing_doc_id" id="verDocId">
+                <input type="hidden" name="title" id="verHiddenTitle">
+                <p class="text-xs font-bold uppercase text-slate-500">+ Unggah Versi Revisi Baru</p>
+                <input type="file" name="file" required class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emeraldVault file:text-white cursor-pointer">
+                <input type="text" name="notes" placeholder="Catatan perubahan (misal: Perbaikan BAB 2 sesuai revisi dosen)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-xs">
+                <button type="submit" class="w-full py-2.5 bg-emeraldVault text-white text-xs font-bold rounded-xl cursor-pointer">Simpan Revisi Terbaru</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: QUICK PREVIEW -->
+    <div id="previewModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-4xl w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h4 id="previewTitle" class="font-bold text-base truncate">Pratinjau Dokumen</h4>
+                <div class="flex items-center gap-2">
+                    <a id="previewDownloadBtn" href="#" class="px-3 py-1.5 bg-emeraldVault text-white text-xs font-bold rounded-lg">Unduh File</a>
+                    <button onclick="closeModal('previewModal')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+            <div id="previewBody" class="flex-1 bg-slate-100 dark:bg-slate-950 flex items-center justify-center overflow-auto p-4"></div>
+        </div>
+    </div>
+
+    <script>
+        if (window.lucide) lucide.createIcons();
+
+        function openUploadModal() { document.getElementById('uploadModal').classList.replace('hidden', 'flex'); }
+        function openSubjectModal() { document.getElementById('subjectModal').classList.replace('hidden', 'flex'); }
+        function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
+
+        // Toggle Grid vs List View
+        function setViewMode(mode) {
+            const grid = document.getElementById('gridView');
+            const list = document.getElementById('listView');
+            const btnG = document.getElementById('btnGrid');
+            const btnL = document.getElementById('btnList');
+            if (!grid || !list) return;
+
+            if (mode === 'list') {
+                grid.classList.add('hidden');
+                list.classList.remove('hidden');
+                btnL.classList.add('bg-emeraldVault', 'text-white');
+                btnG.classList.remove('bg-emeraldVault', 'text-white');
+            } else {
+                list.classList.add('hidden');
+                grid.classList.remove('hidden');
+                btnG.classList.add('bg-emeraldVault', 'text-white');
+                btnL.classList.remove('bg-emeraldVault', 'text-white');
+            }
+        }
+
+        // Quick Preview Modal
+        function openPreviewModal(filename, title, ext) {
+            document.getElementById('previewTitle').innerText = title;
+            document.getElementById('previewDownloadBtn').href = `/files/${filename}?download=1`;
+            const body = document.getElementById('previewBody');
+            const fileUrl = `/files/${filename}`;
+
+            if (['pdf'].includes(ext)) {
+                body.innerHTML = `<iframe src="${fileUrl}" class="w-full h-full rounded-xl border-0"></iframe>`;
+            } else if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) {
+                body.innerHTML = `<img src="${fileUrl}" class="max-h-full max-w-full rounded-xl shadow-md object-contain">`;
+            } else {
+                body.innerHTML = `
+                    <div class="text-center p-8">
+                        <p class="font-bold text-slate-700 dark:text-slate-200 mb-2">Pratinjau langsung tidak tersedia untuk format .${ext.toUpperCase()}</p>
+                        <p class="text-xs text-slate-400 mb-4">Silakan klik tombol Unduh File di pojok kanan atas untuk membuka di aplikasi lokal Anda.</p>
+                    </div>`;
+            }
+            document.getElementById('previewModal').classList.replace('hidden', 'flex');
+        }
+
+        // Version Control Modal
+        async function openVersionModal(docId) {
+            const res = await fetch(`/api/versions/${docId}`);
+            const data = await res.json();
+            document.getElementById('verDocTitle').innerText = data.document.title;
+            document.getElementById('verDocId').value = docId;
+            document.getElementById('verHiddenTitle').value = data.document.title;
+
+            const list = document.getElementById('versionList');
+            const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            list.innerHTML = data.versions.map((v, idx) => `
+                <div class="p-3 rounded-xl border ${idx === 0 ? 'border-emeraldVault bg-emeraldVault/5' : 'border-slate-200 dark:border-slate-800'} flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emeraldVault text-white">${esc(v.version_label)}</span>
+                            <span class="text-xs font-semibold">${esc(v.original_name)}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">${esc(v.notes || '-')} • ${esc(v.uploaded_at)} (${esc(v.file_size)})</p>
+                    </div>
+                    <a href="/files/${esc(v.filename)}?download=1" class="text-xs font-bold text-emeraldVault dark:text-emerald-400 hover:underline">Unduh</a>
+                </div>
+            `).join('');
+            document.getElementById('versionModal').classList.replace('hidden', 'flex');
+        }
+
+        // Dark Mode Toggle
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            document.getElementById('themeText').innerText = isDark ? 'Mode terang' : 'Mode gelap';
+        }
+
+        // Shortcut Ctrl+F fokus ke pencarian
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+    </script>
+</body>
+</html>
+
